@@ -133,6 +133,14 @@ class SortedSet(MutableSet, Sequence):
         """
         comparer.__doc__ = dedent(doc_str.format(doc, set_op_name, symbol))
         return comparer
+    __lt__ = __make_cmp(lt, '<', 'a proper subset of')
+    __le__ = __make_cmp(le, '<=', 'a subset of')
+
+
+    __eq__ = __make_cmp(eq, '==', 'equal to')
+    __ne__ = __make_cmp(ne, '!=', 'not equal to')
+    __gt__ = __make_cmp(gt, '>', 'a proper superset of')
+    __ge__ = __make_cmp(ge, '>=', 'a superset of')
     __make_cmp = staticmethod(__make_cmp)
 
 
@@ -698,14 +706,6 @@ class SortedSet(MutableSet, Sequence):
     __ror__ = __or__
 
     __ior__ = update
-    __lt__ = __make_cmp(lt, '<', 'a proper subset of')
-    __le__ = __make_cmp(le, '<=', 'a subset of')
-
-
-    __eq__ = __make_cmp(eq, '==', 'equal to')
-    __ne__ = __make_cmp(ne, '!=', 'not equal to')
-    __gt__ = __make_cmp(gt, '>', 'a proper superset of')
-    __ge__ = __make_cmp(ge, '>=', 'a superset of')
 
 
     def __reduce__(self):

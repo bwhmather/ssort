@@ -109,6 +109,9 @@ def class_statements_initialisation_graph(statements):
     """
     scope = {}
 
+    # Statements that used a name, including in `del`, since it was last bound.
+    users = {}
+
     graph = Graph()
 
     for statement in statements:
@@ -118,12 +121,24 @@ def class_statements_initialisation_graph(statements):
             if requirement.deferred:
                 continue
 
+            users.setdefault(requirement.name, []).append(statement)
+
             if requirement.name not in scope:
                 continue
 
             graph.add_dependency(statement, scope[requirement.name])
 
         for name in statement.bindings():
+            # A binding changes what the name refers to from then on, so it has
+            # to stay after the statements that bound, used or deleted the name
+            # before it.  This keeps `@overload` signatures ahead of their
+            # implementation, for example.
+            earlier = users.pop(name, [])
+            if name in scope:
+                earlier.append(scope[name])
+            for dependency in earlier:
+                if dependency is not statement:
+                    graph.add_dependency(statement, dependency)
             scope[name] = statement
 
     return graph

@@ -237,6 +237,12 @@ class HTTPHeaderDict(typing.MutableMapping[str, str]):
 
     _container: typing.MutableMapping[str, list[str]]
 
+    @typing.overload
+    def getlist(self, key: str) -> list[str]: ...
+
+    @typing.overload
+    def getlist(self, key: str, default: _DT) -> list[str] | _DT: ...
+
     def getlist(
         self, key: str, default: _Sentinel | _DT = _Sentinel.not_passed
     ) -> list[str] | _DT:
@@ -356,12 +362,6 @@ class HTTPHeaderDict(typing.MutableMapping[str, str]):
 
         for key, value in kwargs.items():
             self.add(key, value)
-
-    @typing.overload
-    def getlist(self, key: str) -> list[str]: ...
-
-    @typing.overload
-    def getlist(self, key: str, default: _DT) -> list[str] | _DT: ...
 
     def _prepare_for_method_change(self) -> Self:
         """
