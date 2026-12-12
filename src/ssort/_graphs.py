@@ -81,7 +81,7 @@ def _find_cycle(graph: Graph[_T]) -> list[_T] | None:
             continue
 
         in_stack = {node}
-        stack = [(node, set(graph.dependencies[node]))]
+        stack = [(node, list(graph.dependencies[node]))]
 
         while stack:
             top_node, top_dependencies = stack[-1]
@@ -100,7 +100,9 @@ def _find_cycle(graph: Graph[_T]) -> list[_T] | None:
                     stack.pop()
                 return cycle
             if dependency not in processed:
-                stack.append((dependency, set(graph.dependencies[dependency])))
+                stack.append(
+                    (dependency, list(graph.dependencies[dependency]))
+                )
                 in_stack.add(dependency)
 
     return None
