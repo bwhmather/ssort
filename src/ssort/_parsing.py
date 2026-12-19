@@ -37,6 +37,24 @@ def _find_end(node):
     return node.end_lineno - 1, node.end_col_offset
 
 
+def _find_inner_comment_end(lines, node, first_row, stop_row):
+    # Last row in [first_row, stop_row) that is a comment indented deeper
+    # than node, i.e. inside node's block.  None for statements without a
+    # nested block (their trailing comments stay with the next statement).
+    if not any(
+        getattr(node, field, None)
+        for field in ("body", "orelse", "finalbody", "handlers", "cases")
+    ):
+        return None
+    last = None
+    for row in range(first_row, stop_row):
+        stripped = lines[row].lstrip()
+        indent = len(lines[row]) - len(stripped)
+        if stripped.startswith("#") and indent > node.col_offset:
+            last = row
+    return last
+
+
 def split(
     root_text,
     *,
@@ -45,6 +63,7 @@ def split(
     next_col=0,
 ):
     row_lengths, row_offsets = _build_row_lengths_offsets(root_text)
+    lines = root_text.split("\n")
 
     nodes = iter(nodes)
 
@@ -87,9 +106,15 @@ def split(
             # No other statements on the same line.  Assume that everything up
             # until the end of the line is comments attached to this statement.
             end_row = this_end_row
+            if next_node is not None:
+                inner_row = _find_inner_comment_end(
+                    lines, this_node, this_end_row + 1, next_start_row
+                )
+                if inner_row is not None:
+                    end_row = inner_row
             end_col = row_lengths[end_row]
 
-            next_row = this_end_row + 1
+            next_row = end_row + 1
             next_col = 0
 
             next_indent_text = ""

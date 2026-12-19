@@ -1231,3 +1231,18 @@ def test_lazy_import_from():
         """)
     actual = ssort(original)
     assert actual == expected
+
+
+def test_indented_trailing_comment_stays_in_function():
+    original = _clean('''
+        def func_b(self):
+            func_a()
+
+            # do x
+
+        def func_a(self):
+            print("func_a")
+    ''')
+    actual = ssort(original)
+    assert actual.index("def func_a") < actual.index("def func_b")
+    assert actual.endswith("    func_a()\n\n    # do x\n")
