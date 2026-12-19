@@ -320,3 +320,23 @@ def test_split_class_with_type_params():
     actual = _split_class("class A[\n    B,\n]: pass")
     expected = "class A[\n    B,\n]:", ["    pass"]
     assert actual == expected
+
+
+def test_split_function_trailing_indented_comment():
+    statements = _split_text(
+        "def a():\n    pass\n\n    # Inside a.\n\ndef b():\n    pass"
+    )
+    assert statements == [
+        "def a():\n    pass\n\n    # Inside a.",
+        "\ndef b():\n    pass",
+    ]
+
+
+def test_split_function_trailing_unindented_comment():
+    statements = _split_text(
+        "def a():\n    pass\n\n# For b.\ndef b():\n    pass"
+    )
+    assert statements == [
+        "def a():\n    pass",
+        "\n# For b.\ndef b():\n    pass",
+    ]
