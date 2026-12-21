@@ -1231,3 +1231,106 @@ def test_lazy_import_from():
         """)
     actual = ssort(original)
     assert actual == expected
+
+
+def test_shebang_stays_first_line():
+    original = _clean("""
+        #!/usr/bin/env python
+
+        main()
+
+        def main():
+            pass
+        """)
+    expected = _clean("""
+        #!/usr/bin/env python
+
+        def main():
+            pass
+
+        main()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_encoding_comment_stays_in_first_two_lines():
+    original = _clean("""
+        # -*- coding: latin-1 -*-
+        main()
+
+        def main():
+            pass
+        """)
+    expected = _clean("""
+        # -*- coding: latin-1 -*-
+
+        def main():
+            pass
+        main()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_shebang_and_encoding_comment_stay_first():
+    original = _clean("""
+        #!/usr/bin/env python
+        # -*- coding: latin-1 -*-
+        main()
+
+        def main():
+            pass
+        """)
+    expected = _clean("""
+        #!/usr/bin/env python
+        # -*- coding: latin-1 -*-
+
+        def main():
+            pass
+        main()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_encoding_comment_on_second_line_after_other_comment():
+    original = _clean("""
+        # Script header
+        # vim: set fileencoding=latin-1 :
+        main()
+
+        def main():
+            pass
+        """)
+    expected = _clean("""
+        # Script header
+        # vim: set fileencoding=latin-1 :
+
+        def main():
+            pass
+        main()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_shebang_stays_first_line_with_crlf_and_bytes():
+    original = (
+        b"#!/usr/bin/env python\r\n"
+        b"# -*- coding: latin-1 -*-\r\n"
+        b"main()\r\n"
+        b"\r\n"
+        b"def main():\r\n"
+        b'    return "\xe9"\r\n'
+    )
+    expected = (
+        b"#!/usr/bin/env python\r\n"
+        b"# -*- coding: latin-1 -*-\r\n"
+        b"\r\n"
+        b"def main():\r\n"
+        b'    return "\xe9"\r\n'
+        b"main()\r\n"
+    )
+    actual = ssort(original)
+    assert actual == expected

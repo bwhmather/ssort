@@ -16,6 +16,7 @@ from ssort._graphs import (
 from ssort._parsing import parse, split_class
 from ssort._utils import (
     detect_encoding,
+    detect_header,
     detect_newline,
     normalize_newlines,
     sort_key_from_iter,
@@ -434,9 +435,22 @@ def ssort(
 
     assert is_topologically_sorted(sorted_statements, graph=graph)
 
-    output = "\n".join(
+    texts = [
         statement_text_sorted(statement) for statement in sorted_statements
-    )
+    ]
+
+    # The first statement owns everything in front of it, including a shebang
+    # and an encoding comment.  They have to stay at the top of the file when
+    # that statement moves.
+    header = detect_header(text)
+    if header:
+        index = sorted_statements.index(statements[0])
+        if texts[index].startswith(header):
+            texts[index] = texts[index][len(header) :]
+        else:
+            header = ""
+
+    output = header + "\n".join(texts)
     if output:
         output += "\n"
 

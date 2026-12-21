@@ -85,6 +85,34 @@ def detect_encoding(bytestring):
     return encoding
 
 
+_ENCODING_COMMENT_RE = re.compile(
+    r"[ \t\f]*#.*?coding[:=][ \t]*[-\w.]+", re.ASCII
+)
+_BLANK_OR_COMMENT_RE = re.compile(r"[ \t\f]*(#|$)")
+
+
+def detect_header(text):
+    """
+    Returns the leading lines of a python source file that must stay where they
+    are: a shebang on the first line and an encoding declaration (see
+    [PEP 263](https://www.python.org/dev/peps/pep-0263/)) on the first line,
+    or on the second line if the first is blank or a comment.  The text must
+    use '\\n' newlines.  The returned header includes the final newline, and
+    is the empty string if there is no header.
+    """
+    lines = text.split("\n", 2)
+    if len(lines) < 2:
+        return ""
+    first, second = lines[0], lines[1]
+    if _ENCODING_COMMENT_RE.match(second) and _BLANK_OR_COMMENT_RE.match(
+        first
+    ):
+        return first + "\n" + second + "\n"
+    if first.startswith("#!") or _ENCODING_COMMENT_RE.match(first):
+        return first + "\n"
+    return ""
+
+
 _NEWLINE_RE = re.compile("(\r\n)|(\r)|(\n)")
 
 
