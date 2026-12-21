@@ -55,13 +55,30 @@ def module_statements_graph(statements):
             if resolved.get(requirement) is not None:
                 graph.add_dependency(statement, resolved[requirement])
 
-    # Add links between statements that overwrite the same binding to make sure
-    # that bindings are always applied in the same order.
+    # Make each binding depend on the statements that bound, used or deleted the
+    # same name before it, so that they keep seeing the value they saw in the
+    # original order.  Names that are neither bound yet nor builtins are left
+    # out: they are forward references, and the loop above already puts their
+    # binding first.
     scope = {}
+    users = {}
     for statement in statements:
+        for requirement in statement.requirements():
+            if requirement.deferred or (
+                requirement.name not in scope
+                and requirement.name not in MODULE_BUILTINS
+            ):
+                continue
+
+            users.setdefault(requirement.name, []).append(statement)
+
         for name in statement.bindings():
+            earlier = users.pop(name, [])
             if name in scope:
-                graph.add_dependency(statement, scope[name])
+                earlier.append(scope[name])
+            for dependency in earlier:
+                if dependency is not statement:
+                    graph.add_dependency(statement, dependency)
             scope[name] = statement
 
     return graph

@@ -1707,6 +1707,8 @@ _f = [
     for name in Factory.__slots__
 ]
 
+Factory = _add_hash(_add_eq(_add_repr(Factory, attrs=_f), attrs=_f), attrs=_f)
+
 
 class Converter:
     """
@@ -1906,8 +1908,6 @@ def _determine_setters(
 
     # Not frozen -- we can just assign directly.
     return (), _assign, _assign_with_converter
-
-Factory = _add_hash(_add_eq(_add_repr(Factory, attrs=_f), attrs=_f), attrs=_f)
 
 
 def _attrs_to_init_script(
