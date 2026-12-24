@@ -37,22 +37,20 @@ def _find_end(node):
     return node.end_lineno - 1, node.end_col_offset
 
 
-def _find_inner_comment_end(lines, node, first_row, stop_row):
-    # Last row in [first_row, stop_row) that is a comment indented deeper
-    # than node, i.e. inside node's block.  None for statements without a
-    # nested block (their trailing comments stay with the next statement).
-    if not any(
-        getattr(node, field, None)
-        for field in ("body", "orelse", "finalbody", "handlers", "cases")
-    ):
-        return None
-    last = None
-    for row in range(first_row, stop_row):
+def _find_owned_comment_end(lines, end_row, stop_row, block_indent):
+    # Comments that directly follow a statement and are indented deeper than
+    # the block containing it belong to that statement.  Returns the row of the
+    # last one before the first unindented comment or `stop_row`, or `end_row`
+    # if there are none.  Blank lines are skipped.
+    for row in range(end_row + 1, stop_row):
         stripped = lines[row].lstrip()
+        if not stripped:
+            continue
         indent = len(lines[row]) - len(stripped)
-        if stripped.startswith("#") and indent > node.col_offset:
-            last = row
-    return last
+        if not stripped.startswith("#") or indent <= block_indent:
+            break
+        end_row = row
+    return end_row
 
 
 def split(
@@ -86,6 +84,8 @@ def split(
         if next_node is not None:
             next_start_row, next_start_col = _find_start(next_node)
             next_end_row, next_end_col = _find_end(next_node)
+        else:
+            next_start_row = len(lines)
 
         start_row = next_row
         start_col = next_col
@@ -105,13 +105,9 @@ def split(
         else:
             # No other statements on the same line.  Assume that everything up
             # until the end of the line is comments attached to this statement.
-            end_row = this_end_row
-            if next_node is not None:
-                inner_row = _find_inner_comment_end(
-                    lines, this_node, this_end_row + 1, next_start_row
-                )
-                if inner_row is not None:
-                    end_row = inner_row
+            end_row = _find_owned_comment_end(
+                lines, this_end_row, next_start_row, len(indent_text)
+            )
             end_col = row_lengths[end_row]
 
             next_row = end_row + 1
