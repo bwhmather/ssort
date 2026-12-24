@@ -911,6 +911,227 @@ def test_method_overload_variants_qualified():
     assert actual == expected
 
 
+def test_method_overload_used_before_definition():
+    original = _clean("""
+        from typing import overload
+
+        class MyClass:
+            def matches(self, value):
+                return self._check(value)
+            @overload
+            def _check(self, value: int) -> int: ...
+            @overload
+            def _check(self, value: str) -> str: ...
+            def _check(self, value):
+                return value
+        """)
+    expected = _clean("""
+        from typing import overload
+
+        class MyClass:
+            @overload
+            def _check(self, value: int) -> int: ...
+            @overload
+            def _check(self, value: str) -> str: ...
+            def _check(self, value):
+                return value
+            def matches(self, value):
+                return self._check(value)
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_method_overload_cycle():
+    original = _clean("""
+        from typing import overload
+
+        class MyClass:
+            @overload
+            def _countdown(self, n: int) -> int: ...
+            @overload
+            def _countdown(self, n: float) -> float: ...
+            def _countdown(self, n):
+                return self._step(n) if n > 0 else n
+            def _step(self, n):
+                return self._countdown(n - 1)
+        """)
+    expected = _clean("""
+        from typing import overload
+
+        class MyClass:
+            @overload
+            def _countdown(self, n: int) -> int: ...
+            @overload
+            def _countdown(self, n: float) -> float: ...
+            def _countdown(self, n):
+                return self._step(n) if n > 0 else n
+            def _step(self, n):
+                return self._countdown(n - 1)
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_method_redefinition():
+    original = _clean("""
+        class MyClass:
+            def value(self):
+                return self._get()
+            def _get(self):
+                return 1
+            def _get(self):
+                return 2
+        """)
+    expected = _clean("""
+        class MyClass:
+            def _get(self):
+                return 1
+            def _get(self):
+                return 2
+            def value(self):
+                return self._get()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_class_statement_binding_name_twice():
+    original = _clean("""
+        class MyClass:
+            def value(self):
+                return self._x
+            _x = _x = 1
+        """)
+    expected = _clean("""
+        class MyClass:
+            _x = _x = 1
+            def value(self):
+                return self._x
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_class_name_deleted_before_rebinding():
+    original = _clean("""
+        class MyClass:
+            _labels = {"+": "plus"}
+            for _key in ("-",):
+                _name = _labels.get(_key, "minus")
+            del _key, _name
+            _name = "operators"
+            def name(self):
+                return self._name
+        """)
+    expected = _clean("""
+        class MyClass:
+            _labels = {"+": "plus"}
+            for _key in ("-",):
+                _name = _labels.get(_key, "minus")
+            del _key, _name
+            _name = "operators"
+            def name(self):
+                return self._name
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_class_name_used_before_rebinding():
+    original = _clean("""
+        _limit = 1
+
+        class MyClass:
+            for _i in range(2):
+                _first = _limit
+            _limit = 10
+            def first(self):
+                return self._first
+        """)
+    expected = _clean("""
+        _limit = 1
+
+        class MyClass:
+            for _i in range(2):
+                _first = _limit
+            _limit = 10
+            def first(self):
+                return self._first
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_module_name_used_before_rebinding():
+    original = _clean("""
+        def load():
+            return _read()
+        _limit = 1
+        _first_limit = _limit
+        _limit = 10
+        def _read():
+            return _limit
+        """)
+    expected = _clean("""
+        _limit = 1
+        _first_limit = _limit
+        _limit = 10
+        def _read():
+            return _limit
+        def load():
+            return _read()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_module_name_deleted_before_rebinding():
+    original = _clean("""
+        def load():
+            return _read()
+        for _key in ("a", "b"):
+            print(_key)
+        del _key
+        _key = "c"
+        def _read():
+            return _key
+        """)
+    expected = _clean("""
+        for _key in ("a", "b"):
+            print(_key)
+        del _key
+        _key = "c"
+        def _read():
+            return _key
+        def load():
+            return _read()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_module_builtin_used_before_rebinding():
+    original = _clean("""
+        def load():
+            return _read()
+        _width = max(80, 100)
+        max = 120
+        def _read():
+            return max
+        """)
+    expected = _clean("""
+        _width = max(80, 100)
+        max = 120
+        def _read():
+            return max
+        def load():
+            return _read()
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
 def test_format_strings():
     original = _clean("""
         def fmt():
