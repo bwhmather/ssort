@@ -320,3 +320,70 @@ def test_split_class_with_type_params():
     actual = _split_class("class A[\n    B,\n]: pass")
     expected = "class A[\n    B,\n]:", ["    pass"]
     assert actual == expected
+
+
+def test_split_function_trailing_indented_comment():
+    statements = _split_text(
+        "def a():\n    pass\n\n    # Inside a.\n\ndef b():\n    pass"
+    )
+    assert statements == [
+        "def a():\n    pass\n\n    # Inside a.",
+        "\ndef b():\n    pass",
+    ]
+
+
+def test_split_function_trailing_unindented_comment():
+    statements = _split_text(
+        "def a():\n    pass\n\n# For b.\ndef b():\n    pass"
+    )
+    assert statements == [
+        "def a():\n    pass",
+        "\n# For b.\ndef b():\n    pass",
+    ]
+
+
+def test_split_function_unindented_then_indented_comment():
+    statements = _split_text(
+        "def a():\n    ...\n\n# unindented\n    # indented\ndef b():\n    ..."
+    )
+    assert statements == [
+        "def a():\n    ...",
+        "\n# unindented\n    # indented\ndef b():\n    ...",
+    ]
+
+
+def test_split_assignment_trailing_indented_comment():
+    statements = _split_text(
+        "a = [1,\n     2]\n     # Column alignment!  w00T!\nb = 3"
+    )
+    assert statements == [
+        "a = [1,\n     2]\n     # Column alignment!  w00T!",
+        "b = 3",
+    ]
+
+
+def test_split_last_statement_trailing_indented_comments():
+    statements = _split_text(
+        "a = 1\n\ndef b():\n    pass\n\n    # One.\n\n    # Two.\n"
+    )
+    assert statements == [
+        "a = 1",
+        "\ndef b():\n    pass\n\n    # One.\n\n    # Two.",
+    ]
+
+
+def test_split_assignments_same_line_trailing_indented_comment():
+    statements = _split_text("a = 1; b = 2\n    # Inside b.\nc = 3")
+    assert statements == ["a = 1", "b = 2\n    # Inside b.", "c = 3"]
+
+
+def test_split_class_same_line_trailing_comments():
+    actual = _split_class(
+        "class A:\n    a = 1; b = 2\n      # Inside b.\n    # For c.\n    c = 3"
+    )
+    expected = "class A:", [
+        "    a = 1",
+        "    b = 2\n      # Inside b.",
+        "    # For c.\n    c = 3",
+    ]
+    assert actual == expected
