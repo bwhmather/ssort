@@ -16,6 +16,7 @@ from ssort._graphs import (
 from ssort._parsing import parse, split_class
 from ssort._utils import (
     detect_encoding,
+    detect_header,
     detect_newline,
     normalize_newlines,
     sort_key_from_iter,
@@ -417,10 +418,18 @@ def ssort(
     newline = detect_newline(text)
     text = normalize_newlines(text)
 
+    # A shebang and an encoding comment have to stay at the top of the file,
+    # so they are split off before the statements are sorted.
+    header = detect_header(text)
+    body = text[len(header) :]
+
     try:
-        statements = list(parse(text, filename=filename))
+        statements = list(parse(body, filename=filename))
     except ParseError as exc:
-        on_parse_error(str(exc), lineno=exc.lineno, col_offset=exc.col_offset)
+        lineno = exc.lineno
+        if lineno is not None:
+            lineno += header.count("\n")
+        on_parse_error(str(exc), lineno=lineno, col_offset=exc.col_offset)
         return text
 
     if not statements:
@@ -434,7 +443,7 @@ def ssort(
 
     assert is_topologically_sorted(sorted_statements, graph=graph)
 
-    output = "\n".join(
+    output = header + "\n".join(
         statement_text_sorted(statement) for statement in sorted_statements
     )
     if output:

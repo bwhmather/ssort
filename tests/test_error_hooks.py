@@ -82,6 +82,14 @@ def test_on_parse_error_raise():
     assert exc_info.value.col_offset == 4
 
 
+def test_on_parse_error_lineno_counts_header():
+    original = "#!/usr/bin/env python\n# -*- coding: utf-8 -*-\na ="
+    with pytest.raises(ParseError) as exc_info:
+        ssort(original, on_parse_error="raise")
+    assert exc_info.value.lineno == 3
+    assert ssort(original, on_parse_error="ignore") == original
+
+
 def test_on_parse_error_ignore():
     original = "a ="
     actual = ssort(original, on_parse_error="ignore")
