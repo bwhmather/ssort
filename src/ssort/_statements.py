@@ -12,7 +12,12 @@ from ssort._utils import cached_method
 
 class Statement:
     def __init__(
-        self, *, text: str, node: ast.AST, start_row: int, start_col: int
+        self,
+        *,
+        text: str,
+        node: ast.AST | None,
+        start_row: int,
+        start_col: int,
     ) -> None:
         self.text = text
         self.node = node
@@ -33,6 +38,8 @@ class Statement:
         Returns an iterable yielding Requirement objects describing the
         bindings that this statement references.
         """
+        if self.node is None:
+            return ()
         return tuple(get_requirements(self.node))
 
     @cached_method
@@ -41,6 +48,8 @@ class Statement:
         Returns an iterable yielding the names of attributes of the `self`
         parameter that this statement depends on.
         """
+        if self.node is None:
+            return ()
         return tuple(get_method_requirements(self.node))
 
     @cached_method
@@ -48,11 +57,13 @@ class Statement:
         """
         Returns an iterable yielding the names bound by this statement.
         """
+        if self.node is None:
+            return ()
         return tuple(get_bindings(self.node))
 
     @cached_method
     def is_overload(self) -> bool:
-        return is_overload(self.node)
+        return self.node is not None and is_overload(self.node)
 
     def __repr__(self) -> str:
         return f"<Statement text={self.text!r}>"
