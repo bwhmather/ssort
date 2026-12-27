@@ -37,6 +37,22 @@ def _find_end(node):
     return node.end_lineno - 1, node.end_col_offset
 
 
+def _find_owned_comment_end(lines, end_row, stop_row, block_indent):
+    # Comments that directly follow a statement and are indented deeper than
+    # the block containing it belong to that statement.  Returns the row of the
+    # last one before the first unindented comment or `stop_row`, or `end_row`
+    # if there are none.  Blank lines are skipped.
+    for row in range(end_row + 1, stop_row):
+        stripped = lines[row].lstrip()
+        if not stripped:
+            continue
+        indent = len(lines[row]) - len(stripped)
+        if not stripped.startswith("#") or indent <= block_indent:
+            break
+        end_row = row
+    return end_row
+
+
 def split(
     root_text,
     *,
@@ -45,6 +61,7 @@ def split(
     next_col=0,
 ):
     row_lengths, row_offsets = _build_row_lengths_offsets(root_text)
+    lines = root_text.split("\n")
 
     nodes = iter(nodes)
 
@@ -67,6 +84,8 @@ def split(
         if next_node is not None:
             next_start_row, next_start_col = _find_start(next_node)
             next_end_row, next_end_col = _find_end(next_node)
+        else:
+            next_start_row = len(lines)
 
         start_row = next_row
         start_col = next_col
@@ -86,10 +105,12 @@ def split(
         else:
             # No other statements on the same line.  Assume that everything up
             # until the end of the line is comments attached to this statement.
-            end_row = this_end_row
+            end_row = _find_owned_comment_end(
+                lines, this_end_row, next_start_row, len(indent_text)
+            )
             end_col = row_lengths[end_row]
 
-            next_row = this_end_row + 1
+            next_row = end_row + 1
             next_col = 0
 
             next_indent_text = ""
