@@ -7,6 +7,7 @@ from tokenize import generate_tokens
 
 from ssort._exceptions import ParseError
 from ssort._statements import Statement
+from ssort._utils import detect_header
 
 
 def _build_row_lengths_offsets(text):
@@ -269,6 +270,22 @@ def parse(root_text, *, filename="<unknown>"):
             root_node = ast.parse(root_text, filename)
         except SyntaxError as exc:
             raise ParseError(exc.msg, lineno=exc.lineno, col_offset=exc.offset)
-    return _attach_attribute_docstrings(
-        split(root_text, nodes=list(root_node.body))
+
+    if not root_node.body:
+        return
+
+    # A shebang and an encoding comment have to stay at the top of the file, so
+    # they become a statement of their own instead of being attached to the
+    # first one.  It has no node, so nothing can be sorted ahead of it.
+    header = detect_header(root_text)
+    if header:
+        yield Statement(
+            text=header.removesuffix("\n"),
+            node=None,
+            start_row=0,
+            start_col=0,
+        )
+
+    yield from _attach_attribute_docstrings(
+        split(root_text, nodes=root_node.body, next_row=header.count("\n"))
     )
