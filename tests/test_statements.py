@@ -12,8 +12,8 @@ def test_statement_text_padded_separate_rows():
 
 
 def test_header_is_a_statement_without_a_node():
-    header, statement = parse(
-        "#!/usr/bin/env python\n# coding: utf-8\n# Comment\na = 4\n"
+    header, statement = list(
+        parse("#!/usr/bin/env python\n# coding: utf-8\n# Comment\na = 4\n")
     )
     assert header.node is None
     assert header.text == "#!/usr/bin/env python\n# coding: utf-8"
