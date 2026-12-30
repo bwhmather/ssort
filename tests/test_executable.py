@@ -146,7 +146,7 @@ def test_check_one_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
         "2 files would be left unchanged, 1 file would not be sortable\n",
     ]
     assert status == 1
@@ -160,9 +160,9 @@ def test_check_all_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
-        f"ERROR: syntax error in {escape_path(paths[1])}: line 3, column 5\n",
-        f"ERROR: syntax error in {escape_path(paths[2])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
+        f"ERROR: {escape_path(paths[1])} has a syntax error at line 3, column 5\n",
+        f"ERROR: {escape_path(paths[2])} has a syntax error at line 3, column 5\n",
         "3 files would not be sortable\n",
     ]
     assert status == 1
@@ -202,7 +202,7 @@ def test_check_one_unsorted_one_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
         f"ERROR: {escape_path(paths[1])} is incorrectly sorted\n",
         "1 file would be resorted, 1 file would be left unchanged, 1 file would not be sortable\n",
     ]
@@ -260,7 +260,7 @@ def test_ssort_one_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
         "2 files were left unchanged, 1 file was not sortable\n",
     ]
     assert status == 1
@@ -274,9 +274,9 @@ def test_ssort_all_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
-        f"ERROR: syntax error in {escape_path(paths[1])}: line 3, column 5\n",
-        f"ERROR: syntax error in {escape_path(paths[2])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
+        f"ERROR: {escape_path(paths[1])} has a syntax error at line 3, column 5\n",
+        f"ERROR: {escape_path(paths[2])} has a syntax error at line 3, column 5\n",
         "3 files were not sortable\n",
     ]
     assert status == 1
@@ -303,7 +303,7 @@ def test_ssort_one_unsorted_one_syntax_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: syntax error in {escape_path(paths[0])}: line 3, column 5\n",
+        f"ERROR: {escape_path(paths[0])} has a syntax error at line 3, column 5\n",
         f"Sorting {escape_path(paths[1])}\n",
         "1 file was resorted, 1 file was left unchanged, 1 file was not sortable\n",
     ]
@@ -318,7 +318,7 @@ def test_ssort_encoding_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: unknown encoding, 'invalid-encoding', in {escape_path(paths[0])}\n",
+        f"ERROR: {escape_path(paths[0])} uses unknown encoding 'invalid-encoding'\n",
         "1 file was not sortable\n",
     ]
     assert status == 1
@@ -332,7 +332,7 @@ def test_ssort_character_error(ssort, tmp_path):
 
     assert stdout == b""
     assert _messages(stderr) == [
-        f"ERROR: encoding error in {escape_path(paths[0])}: 'ascii' codec can't decode byte 0xfe in position 16: ordinal not in range(128)\n",
+        f"ERROR: {escape_path(paths[0])} has an encoding error: 'ascii' codec can't decode byte 0xfe in position 16: ordinal not in range(128)\n",
         "1 file was not sortable\n",
     ]
     assert status == 1
@@ -470,6 +470,7 @@ def test_check_stdin_unsortable(stdin, ssort):
     stdout, stderr, status = ssort("--check", "-", input=stdin)
 
     assert stdout == b""
+    assert _messages(stderr)[0].startswith("ERROR: - ")
     assert status == 1
 
 

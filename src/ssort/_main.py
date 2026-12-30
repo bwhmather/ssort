@@ -92,7 +92,8 @@ def main():
             encoding = detect_encoding(original_bytes)
         except UnknownEncodingError as exc:
             sys.stderr.write(
-                f"ERROR: unknown encoding, {exc.encoding!r}, in {escape_path(path)}\n"
+                f"ERROR: {escape_path(path)} uses unknown encoding "
+                f"{exc.encoding!r}\n"
             )
             if str(path) == "-" and not dry_run:
                 sys.stdout.buffer.write(original_bytes)
@@ -103,7 +104,7 @@ def main():
             original = original_bytes.decode(encoding)
         except UnicodeDecodeError as exc:
             sys.stderr.write(
-                f"ERROR: encoding error in {escape_path(path)}: {exc}\n"
+                f"ERROR: {escape_path(path)} has an encoding error: {exc}\n"
             )
             if str(path) == "-" and not dry_run:
                 sys.stdout.buffer.write(original_bytes)
@@ -118,7 +119,7 @@ def main():
             errors = True
 
             sys.stderr.write(
-                f"ERROR: syntax error in {escape_path(path)}: "
+                f"ERROR: {escape_path(path)} has a syntax error at "
                 + f"line {lineno}, column {col_offset}\n"
             )
 
