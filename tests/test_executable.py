@@ -512,6 +512,35 @@ def test_ssort_non_existent_file(ssort, tmp_path):
     assert status == 1
 
 
+@pytest.mark.parametrize(
+    ("name", "windows", "posix"),
+    [
+        ("plain.py", "plain.py", "plain.py"),
+        ("my file.py", '"my file.py"', "'my file.py'"),
+        ("a&b(1).py", '"a&b(1).py"', "'a&b(1).py'"),
+    ],
+)
+def test_ssort_displayed_path(
+    ssort, tmp_path, monkeypatch, name, windows, posix
+):
+    monkeypatch.chdir(tmp_path)
+    stdout, stderr, status = ssort(name)
+
+    displayed = windows if sys.platform == "win32" else posix
+    assert stdout == b""
+    assert _messages(stderr) == [
+        f"ERROR: {displayed} does not exist\n",
+        "1 file was not sortable\n",
+    ]
+    assert status == 1
+
+
+def test_displayed_path_share_root(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "win32")
+    path = pathlib.PureWindowsPath(r"\\server\shared files")
+    assert escape_path(path) == r'"\\server\shared files\\"'
+
+
 def test_ssort_no_py_extension(ssort, tmp_path):
     path = tmp_path / "file"
     path.write_bytes(_good)
