@@ -108,6 +108,15 @@ Pass both if you want a diff and a non-zero exit status when a file needs sortin
     $ ssort --check --diff path/to/python_module.py
 
 
+If you use Flake8, install ``ssort`` in the same environment and enable the optional ``SSO001`` check.
+It reports the first line that ``ssort`` would change in each file and leaves the file untouched.
+
+.. code:: bash
+
+    $ flake8 --enable-extensions=SSO001 path/to/python_module.py
+
+To enable the check for a project, add ``enable-extensions = SSO001`` to the ``[flake8]`` section of your ``.flake8`` file.
+
 
 You can also setup ssort to run automatically before commit by setting up `pre-commit <https://pre-commit.com/index.html>`_,
 and registering ssort in your `.pre-commit-config.yaml`.
