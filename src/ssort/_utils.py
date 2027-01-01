@@ -61,22 +61,20 @@ def cached_method(function: Callable[[Any], _T]) -> Callable[[Any], _T]:
 
 def escape_path(path):
     """
-    Quote a path for command-line diagnostics.
-
-    On Windows, double quotes keep a path together as one native argument.
-    cmd.exe and PowerShell still have their own variable and escape rules.
+    Takes a `pathlib.Path` object and returns a string representation that can
+    be safely copied into the system shell.
     """
-    text = str(path)
-    if sys.platform != "win32":
-        return shlex.quote(text)
+    if sys.platform == "win32":
+        text = str(path)
+        if re.fullmatch(r"[\w.\\:/-]+", text):
+            return text
 
-    if re.fullmatch(r"[\w.\\:/-]+", text):
-        return text
-
-    # Double trailing backslashes before the closing quote, e.g. for a
-    # UNC share root. Windows file names cannot contain double quotes.
-    trailing = text[len(text.rstrip("\\")) :]
-    return f'"{text}{trailing}"'
+        # Double trailing backslashes before the closing quote, e.g. for a
+        # UNC share root. Windows file names cannot contain double quotes.
+        trailing = text[len(text.rstrip("\\")) :]
+        return f'"{text}{trailing}"'
+    else:
+        return shlex.quote(str(path))
 
 
 def detect_encoding(bytestring):
