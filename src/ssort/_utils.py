@@ -65,8 +65,14 @@ def escape_path(path):
     be safely copied into the system shell.
     """
     if sys.platform == "win32":
-        # TODO
-        return str(path)
+        text = str(path)
+        if re.fullmatch(r"[\w.\\:/-]+", text):
+            return text
+
+        # Double trailing backslashes before the closing quote, e.g. for a
+        # UNC share root. Windows file names cannot contain double quotes.
+        trailing = text[len(text.rstrip("\\")) :]
+        return f'"{text}{trailing}"'
     else:
         return shlex.quote(str(path))
 
