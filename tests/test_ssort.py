@@ -1570,3 +1570,71 @@ def test_shebang_stays_first_line_with_crlf_and_bytes():
     )
     actual = ssort(original)
     assert actual == expected
+
+
+def test_class_def_metaclass_stays_after_definition():
+    original = _clean("""
+        def make_cls():
+            return MyClass
+
+        class MyMeta(type):
+            pass
+
+        class MyClass(metaclass=MyMeta):
+            pass
+        """)
+    expected = "\n" + _clean("""
+        class MyMeta(type):
+            pass
+
+        class MyClass(metaclass=MyMeta):
+            pass
+        def make_cls():
+            return MyClass
+        """)
+    actual = ssort(original)
+    assert actual == expected
+
+
+def test_class_def_keyword_arg_stays_after_definition_in_class():
+    original = _clean("""
+        class Base:
+            def __init_subclass__(cls, **kwargs):
+                cls.value = kwargs["value"]
+
+        class Outer:
+            VALUE = 42
+
+            class Child(Base, value=VALUE):
+                pass
+        """)
+    actual = ssort(original)
+    assert actual == original
+
+
+def test_class_def_kwargs_unpacking_stays_after_definition():
+    original = _clean("""
+        def make_cls():
+            return Child
+
+        class Base:
+            pass
+
+        KW = {}
+
+        class Child(Base, **KW):
+            pass
+        """)
+    expected = "\n" + _clean("""
+        class Base:
+            pass
+
+        KW = {}
+
+        class Child(Base, **KW):
+            pass
+        def make_cls():
+            return Child
+        """)
+    actual = ssort(original)
+    assert actual == expected

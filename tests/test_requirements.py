@@ -262,6 +262,23 @@ def test_class_def_builtin_requirements():
     assert _dep_names(node) == ["__module__"]
 
 
+def test_class_def_keyword_requirements():
+    node = _parse("""
+        class A(B, metaclass=Meta, extra=value, **kwargs):
+            pass
+        """)
+    assert _dep_names(node) == ["B", "Meta", "value", "kwargs"]
+
+
+@type_parameter_syntax
+def test_class_def_keyword_requirements_type_params():
+    node = _parse("""
+        class A[T](B[T], metaclass=Meta[T], extra=value):
+            pass
+        """)
+    assert _dep_names(node) == ["B", "Meta", "value"]
+
+
 def test_return_requirements():
     """
     ..code:: python
