@@ -135,6 +135,10 @@ def _get_requirements_for_class_def(
         if requirement.name not in runtime_scope:
             yield requirement
 
+    for requirement in _get_requirements_from_nodes(node.keywords):
+        if requirement.name not in runtime_scope:
+            yield requirement
+
     definition_scope = set(CLASS_BUILTINS)
     for statement in node.body:
         for stmt_dep in get_requirements(statement):
